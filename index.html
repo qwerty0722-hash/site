@@ -190,14 +190,13 @@
       <h2>легенды</h2>
       
       <div class="goal-block">
-        <div class="goal-text" id="goalText">на айфон: 100 / 7 000 ₽</div>
+        <div class="goal-text" id="goalText">на айфон: 0 / 7 000 ₽</div>
         <div class="progress-bar">
           <div class="progress-fill" id="progressFill"></div>
         </div>
       </div>
 
       <ul class="legends-list">
-        <!-- ДОБАВЛЯЙ НОВЫХ ЛЕГЕНД СЮДА: -->
         <li>пока никого, ты можешь стать первым</li>
       </ul>
       <button id="closeModal" class="close-modal">закрыть</button>
@@ -205,8 +204,7 @@
   </div>
 
   <script>
-    // МЕНЯЙ СУММУ СБОРА ЗДЕСЬ (текущая и цель):
-    const currentAmount = 100;
+    const currentAmount = 0;
     const goalAmount = 7000;
 
     document.getElementById('goalText').textContent = `на айфон: ${currentAmount.toLocaleString('ru-RU')} / ${goalAmount.toLocaleString('ru-RU')} ₽`;
