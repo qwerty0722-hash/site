@@ -32,35 +32,30 @@
     </style>
 </head>
 <body>
-
     <h1 id="question">Пойдешь со мной гулять на выходных? 🥺</h1>
     <div class="buttons">
         <button id="yesBtn">Да!</button>
         <button id="noBtn">Нет</button>
     </div>
-
     <script>
         const noBtn = document.getElementById('noBtn');
         const yesBtn = document.getElementById('yesBtn');
         const question = document.getElementById('question');
         let scale = 1;
-
         function moveButton() {
             const x = Math.random() * (window.innerWidth - noBtn.offsetWidth - 40);
             const y = Math.random() * (window.innerHeight - noBtn.offsetHeight - 40);
             noBtn.style.position = 'absolute';
             noBtn.style.left = `${Math.max(20, x)}px`;
-            noBtn.style.top = `${Math.max(20, y)}px`;
-            
+            noBtn.style.top = `${Math.max(20, y)}px`;   
             scale += 0.2;
             yesBtn.style.transform = `scale(${scale})`;
         }
-
         noBtn.addEventListener('mouseover', moveButton);
         noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveButton(); });
-
         yesBtn.addEventListener('click', () => {
             question.innerHTML = 'Ура! Жду тебя ❤️🎉';
+            document.querySelector('button').style.display = 'none';
             noBtn.style.display = 'none';
             yesBtn.style.transform = 'scale(1.2)';
         });
