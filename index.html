@@ -80,7 +80,7 @@
       color: #000000;
     }
 
-    /* Анимации хаоса */
+    /* Анимация радужного фона */
     @keyframes rainbowBg {
       0% { background-color: #ff0000; }
       16% { background-color: #ff8800; }
@@ -91,27 +91,17 @@
       100% { background-color: #ff00ff; }
     }
 
-    @keyframes textLoop {
-      0%   { transform: translate(0, 0) rotate(0deg); color: #ffffff; }
-      12%  { transform: translate(90px, -60px) rotate(12deg); color: #000000; }
-      25%  { transform: translate(160px, 0) rotate(0deg); color: #ff0000; }
-      37%  { transform: translate(90px, 60px) rotate(-12deg); color: #00ffff; }
-      50%  { transform: translate(0, 0) rotate(0deg); color: #ffff00; }
-      62%  { transform: translate(-90px, -60px) rotate(-12deg); color: #00ff00; }
-      75%  { transform: translate(-160px, 0) rotate(0deg); color: #ff00ff; }
-      87%  { transform: translate(-90px, 60px) rotate(12deg); color: #ffffff; }
-      100% { transform: translate(0, 0) rotate(0deg); color: #ffffff; }
-    }
-
     body.chaos {
       animation: rainbowBg 0.25s linear infinite;
     }
 
-    body.chaos h1 {
-      font-size: 42px;
+    .chaos-text {
+      position: fixed;
       font-weight: 900;
-      margin-bottom: 0;
-      animation: textLoop 6s ease-in-out infinite;
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      z-index: 50;
     }
   </style>
 </head>
@@ -183,14 +173,15 @@
       e.stopPropagation();
       isSuspense = true;
 
-      // Полная тишина, скрываем кнопки и ставим "..."
+      // 1. Тишина, скрываем кнопки и оставляем "..."
       dexterAudio.pause();
       btnGroup.classList.add('hidden');
       bottomLinks.classList.add('hidden');
       question.textContent = '...';
 
-      // Через 2 секунды врубаем хаос без нижних кнопок
+      // 2. Через 2 секунды врубаем тотальный хаос
       setTimeout(() => {
+        question.classList.add('hidden');
         document.body.classList.add('chaos');
 
         currentTrack = uroborosAudio;
@@ -198,12 +189,34 @@
         playCurrent();
 
         const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+        const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
+        const count = 25; // Количество текстов на экране
+        const chaosElements = [];
+
+        // Создаем 25 текстовых блоков
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'chaos-text';
+          document.body.appendChild(el);
+          chaosElements.push(el);
+        }
+
+        // Каждые 50 мс перемещаем все 25 текстов в случайные места
         setInterval(() => {
-          let gibberish = '';
-          for (let i = 0; i < 14; i++) {
-            gibberish += letters[Math.floor(Math.random() * letters.length)];
-          }
-          question.textContent = gibberish;
+          chaosElements.forEach(el => {
+            let gibberish = '';
+            const len = Math.floor(Math.random() * 10) + 6;
+            for (let j = 0; j < len; j++) {
+              gibberish += letters[Math.floor(Math.random() * letters.length)];
+            }
+
+            el.textContent = gibberish;
+            el.style.left = (Math.random() * 110 - 10) + 'vw';
+            el.style.top = (Math.random() * 100) + 'vh';
+            el.style.fontSize = (Math.floor(Math.random() * 34) + 18) + 'px';
+            el.style.color = colors[Math.floor(Math.random() * colors.length)];
+            el.style.transform = `rotate(${Math.floor(Math.random() * 360)}deg)`;
+          });
         }, 50);
       }, 2000);
     });
