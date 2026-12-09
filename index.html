@@ -90,7 +90,7 @@
       color: #000000;
     }
 
-    /* Анимация радужного фона и лагов экрана */
+    /* Оптимизированный радужный фон и тряска без краша телефона */
     @keyframes rainbowBg {
       0% { background-color: #ff0000; }
       16% { background-color: #ff8800; }
@@ -102,38 +102,38 @@
     }
 
     @keyframes screenGlitch {
-      0% { transform: translate(0, 0) scale(1); filter: invert(0) contrast(100%); }
-      20% { transform: translate(-18px, 12px) scale(1.06); filter: invert(1) contrast(250%); }
-      40% { transform: translate(22px, -15px) scale(0.95); filter: hue-rotate(90deg) contrast(300%); }
-      60% { transform: translate(-12px, -20px) scale(1.08); filter: invert(0) saturate(500%); }
-      80% { transform: translate(15px, 18px) scale(0.98); filter: invert(1) hue-rotate(180deg); }
-      100% { transform: translate(0, 0) scale(1); filter: invert(0); }
+      0% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(-12px, 8px, 0); }
+      50% { transform: translate3d(14px, -10px, 0); }
+      75% { transform: translate3d(-8px, -12px, 0); }
+      100% { transform: translate3d(10px, 12px, 0); }
     }
 
     body.chaos {
-      animation: rainbowBg 0.15s steps(2) infinite, screenGlitch 0.12s steps(1) infinite;
+      animation: rainbowBg 0.16s steps(2) infinite, screenGlitch 0.12s steps(1) infinite;
     }
 
     .chaos-text {
       position: fixed;
+      top: 0;
+      left: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-weight: 900;
       white-space: nowrap;
       pointer-events: none;
       user-select: none;
       z-index: 50;
-      text-shadow: 4px 4px 0px #000000, -4px -4px 0px #ffffff;
+      padding: 2px 6px;
+      will-change: transform;
     }
   </style>
 </head>
 <body>
 
-  <!-- Начальный экран с кнопкой старт -->
   <div id="startScreen">
     <button id="startBtn" class="main-btn">старт</button>
   </div>
 
-  <!-- Основной контент -->
   <h1 id="question" class="hidden"></h1>
   
   <div class="buttons hidden" id="btnGroup">
@@ -165,7 +165,6 @@
     let stage = 1;
     let typeTimeout = null;
 
-    // Усиленный генератор звука текста как в Undertale
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
 
@@ -179,7 +178,6 @@
         osc.type = 'square';
         osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
         
-        // Сделали громкость 0.16 вместо 0.04 (в 4 раза громче)
         gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.055);
         
@@ -237,7 +235,6 @@
       question.classList.remove('hidden');
       bottomLinks.classList.remove('hidden');
 
-      // Делаем фоновую музыку чуть тише, чтобы писк текста был еще четче
       dexterAudio.volume = 0.6;
       playCurrent();
 
@@ -257,7 +254,6 @@
       }
     });
 
-    // Левая кнопка ("да.." / "да.")
     btn1.addEventListener('click', (e) => {
       e.stopPropagation();
       if (stage === 1) {
@@ -280,7 +276,7 @@
 
           const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789#@$%&!?';
           const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
-          const count = 80; // Увеличили до 80 элементов для жестких лагов
+          const count = 30;
           const chaosElements = [];
 
           for (let i = 0; i < count; i++) {
@@ -291,30 +287,31 @@
           }
 
           setInterval(() => {
-            // Имитация рваных лагов (иногда кадр пропускается или дергается сильнее)
             if (Math.random() < 0.25) return;
 
             chaosElements.forEach(el => {
               let gibberish = '';
-              const len = Math.floor(Math.random() * 14) + 6;
+              const len = Math.floor(Math.random() * 12) + 5;
               for (let j = 0; j < len; j++) {
                 gibberish += letters[Math.floor(Math.random() * letters.length)];
               }
 
+              const x = Math.random() * 105 - 10;
+              const y = Math.random() * 100;
+              const rot = Math.floor(Math.random() * 360);
+              const skew = Math.floor(Math.random() * 50 - 25);
+
               el.textContent = gibberish;
-              el.style.left = (Math.random() * 115 - 15) + 'vw';
-              el.style.top = (Math.random() * 105 - 5) + 'vh';
-              el.style.fontSize = (Math.floor(Math.random() * 48) + 16) + 'px';
+              el.style.fontSize = (Math.floor(Math.random() * 36) + 16) + 'px';
               el.style.color = colors[Math.floor(Math.random() * colors.length)];
-              el.style.backgroundColor = Math.random() > 0.7 ? colors[Math.floor(Math.random() * colors.length)] : 'transparent';
-              el.style.transform = `rotate(${Math.floor(Math.random() * 360)}deg) skew(${Math.floor(Math.random() * 60 - 30)}deg)`;
+              el.style.backgroundColor = Math.random() > 0.65 ? colors[Math.floor(Math.random() * colors.length)] : 'transparent';
+              el.style.transform = `translate3d(${x}vw, ${y}vh, 0) rotate(${rot}deg) skew(${skew}deg)`;
             });
-          }, 40);
+          }, 65);
         }, 2000);
       }
     });
 
-    // Правая кнопка ("нет." / "нет!")
     btn2.addEventListener('click', (e) => {
       e.stopPropagation();
       if (stage === 1) {
