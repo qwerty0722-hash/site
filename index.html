@@ -95,78 +95,6 @@
       background-color: #ffffff;
       color: #000000;
     }
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.85);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 20px;
-    }
-    .modal-overlay.active {
-      display: flex;
-    }
-    .modal-box {
-      background-color: #0a0a0a;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 16px;
-      padding: 28px;
-      width: 100%;
-      max-width: 340px;
-      text-align: center;
-    }
-    .modal-box h2 {
-      font-size: 20px;
-      font-weight: 500;
-      margin-bottom: 16px;
-    }
-    .goal-block {
-      margin-bottom: 20px;
-    }
-    .goal-text {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.65);
-      margin-bottom: 8px;
-    }
-    .progress-bar {
-      width: 100%;
-      height: 8px;
-      background-color: rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      background-color: #ffffff;
-      border-radius: 10px;
-      transition: width 0.3s ease;
-    }
-    .legends-list {
-      list-style: none;
-      max-height: 200px;
-      overflow-y: auto;
-      margin-bottom: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 15px;
-      color: rgba(255, 255, 255, 0.85);
-    }
-    .close-modal {
-      background-color: #ffffff;
-      color: #000000;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 24px;
-      font-size: 15px;
-      font-weight: 500;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
@@ -181,44 +109,15 @@
   </div>
 
   <div class="bottom-links">
-    <button id="legendsBtn" class="pill-btn">легенды</button>
     <a href="https://pay.cloudtips.ru/p/cfa625ad" target="_blank" class="pill-btn">поддержать</a>
   </div>
 
-  <div class="modal-overlay" id="legendsModal">
-    <div class="modal-box">
-      <h2>легенды</h2>
-      
-      <div class="goal-block">
-        <div class="goal-text" id="goalText">на айфон: 0 / 7 000 ₽</div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-      </div>
-
-      <ul class="legends-list">
-        <li>пока никого, ты можешь стать первым</li>
-      </ul>
-      <button id="closeModal" class="close-modal">закрыть</button>
-    </div>
-  </div>
-
   <script>
-    const currentAmount = 0;
-    const goalAmount = 7000;
-
-    document.getElementById('goalText').textContent = `на айфон: ${currentAmount.toLocaleString('ru-RU')} / ${goalAmount.toLocaleString('ru-RU')} ₽`;
-    const percent = Math.min(100, (currentAmount / goalAmount) * 100);
-    document.getElementById('progressFill').style.width = percent + '%';
-
     const yesBtn = document.getElementById('yesBtn');
     const noBtn = document.getElementById('noBtn');
     const question = document.getElementById('question');
     const btnGroup = document.getElementById('btnGroup');
     const escapeCounter = document.getElementById('escapeCounter');
-    const legendsBtn = document.getElementById('legendsBtn');
-    const legendsModal = document.getElementById('legendsModal');
-    const closeModal = document.getElementById('closeModal');
     
     const phrases = [
       'точно?',
@@ -267,20 +166,6 @@
       question.textContent = 'жду)';
       btnGroup.style.display = 'none';
       escapeCounter.style.display = 'none';
-    });
-
-    legendsBtn.addEventListener('click', () => {
-      legendsModal.classList.add('active');
-    });
-
-    closeModal.addEventListener('click', () => {
-      legendsModal.classList.remove('active');
-    });
-
-    legendsModal.addEventListener('click', (e) => {
-      if (e.target === legendsModal) {
-        legendsModal.classList.remove('active');
-      }
     });
   </script>
 
