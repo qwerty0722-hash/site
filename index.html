@@ -47,7 +47,6 @@
       z-index: 100;
       position: relative;
     }
-    /* Невидимые для глаза, но реальные для нагрузки на процессор элементы */
     .invisible-lag {
       position: fixed;
       top: 0;
@@ -67,13 +66,10 @@
 
   <div id="counterDisplay" class="hidden">0</div>
 
-  <audio id="uroborosAudio" src="uroboros.mp3" loop crossorigin="anonymous"></audio>
-
   <script>
     const startScreen = document.getElementById('startScreen');
     const startBtn = document.getElementById('startBtn');
     const counterDisplay = document.getElementById('counterDisplay');
-    const uroborosAudio = document.getElementById('uroborosAudio');
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -92,20 +88,90 @@
       }
     }
 
+    // Реалистичный гранулярный движок заикания звука (BSOD-эффект)
+    async function startGlitchAudio(secondsGetter) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') await ctx.resume();
+
+      const response = await fetch('uroboros.mp3');
+      const arrayBuffer = await response.arrayBuffer();
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+
+      let offset = 0;
+      let stutterLeft = 0;
+      let stutterOffset = 0;
+      let stutterSlice = 0.04;
+      let stutterRate = 1.0;
+
+      function scheduleNextChunk() {
+        const sec = secondsGetter();
+        const source = ctx.createBufferSource();
+        source.buffer = audioBuffer;
+
+        let duration = 0.12;
+        let rate = 1.0;
+
+        if (stutterLeft > 0) {
+          // Продолжаем долбить застрявший кусок ("тр-р-р-р-р")
+          offset = stutterOffset;
+          duration = stutterSlice;
+          rate = stutterRate;
+          stutterLeft--;
+        } else {
+          // Шанс словить заикание растет с каждой секундой
+          const glitchChance = Math.min(0.85, 0.04 + sec * 0.09);
+
+          if (Math.random() < glitchChance) {
+            stutterLeft = Math.floor(Math.random() * (4 + sec * 2)) + 3;
+            stutterOffset = offset;
+            // Длина микро-куска: от 20 до 55 миллисекунд
+            stutterSlice = 0.02 + Math.random() * 0.035;
+            // Эффект просадки или скачка частоты
+            stutterRate = Math.random() < 0.6 ? (0.7 + Math.random() * 0.3) : (1.1 + Math.random() * 0.4);
+
+            duration = stutterSlice;
+            rate = stutterRate;
+          } else {
+            // Нормальный отрезок
+            duration = Math.max(0.04, 0.14 - sec * 0.01);
+            rate = sec > 5 && Math.random() < 0.3 ? 0.85 : 1.0;
+          }
+        }
+
+        source.playbackRate.value = rate;
+        source.connect(ctx.destination);
+
+        // Зацикливаем трек, если дошел до конца
+        if (offset >= audioBuffer.duration - duration) {
+          offset = 0;
+        }
+
+        source.start(0, offset, duration);
+
+        // Двигаем позицию вперед только когда нет заедания
+        if (stutterLeft === 0) {
+          offset += duration * rate;
+        }
+
+        // Следующий кусок запускается ровно через реальное время проигрывания (без пауз и дыр)
+        const nextDelayMs = (duration / rate) * 1000;
+        setTimeout(scheduleNextChunk, Math.max(12, nextDelayMs));
+      }
+
+      scheduleNextChunk();
+    }
+
     startBtn.addEventListener('click', () => {
       startScreen.classList.add('hidden');
       counterDisplay.classList.remove('hidden');
 
-      uroborosAudio.volume = 1.0;
-      uroborosAudio.play().catch(() => {});
+      let secondsPassed = 0;
+      startGlitchAudio(() => secondsPassed).catch(() => {});
       copyToClipboard('РШГАУЦРГУАЦРШГ');
 
       const lagElements = [];
-      let secondsPassed = 0;
-
-      // Стартовое количество
       const initialCount = isMobile ? 8 : 10;
-      // Лимит, чтобы телефон не вылетел в полную перезагрузку слишком рано
       const maxElements = isMobile ? 600 : 3000;
 
       function addElements(amount) {
@@ -121,7 +187,6 @@
 
       addElements(initialCount);
 
-      // Каждую секунду удваиваем нагрузку и усиливаем лаги звука
       setInterval(() => {
         secondsPassed++;
         if (lagElements.length < maxElements) {
@@ -129,33 +194,6 @@
         }
       }, 1000);
 
-      // Эффект лагающей / зажеванной музыки (нарастает с каждой секундой)
-      setInterval(() => {
-        if (uroborosAudio.paused) return;
-
-        // Вероятность лага растет каждую секунду (от 5% на старте до 85% к 10-й секунде)
-        const lagChance = Math.min(0.85, 0.05 + secondsPassed * 0.08);
-
-        if (Math.random() < lagChance) {
-          const glitchType = Math.random();
-          if (glitchType < 0.45) {
-            // Заедание: откидываем трек чуть назад (эффект зацикленного зависшего звука)
-            uroborosAudio.currentTime = Math.max(0, uroborosAudio.currentTime - (Math.random() * 0.18 + 0.04));
-          } else if (glitchType < 0.75) {
-            // Рваное изменение скорости воспроизведения
-            uroborosAudio.playbackRate = Math.random() > 0.5 ? 0.55 : 1.65;
-          } else {
-            // Микро-выпадение звука (тишина на долю секунды)
-            uroborosAudio.muted = true;
-            setTimeout(() => { uroborosAudio.muted = false; }, 45);
-          }
-        } else {
-          uroborosAudio.playbackRate = 1.0;
-          uroborosAudio.muted = false;
-        }
-      }, 90);
-
-      // Обновление заголовка вкладки (и буфера на ПК)
       setInterval(() => {
         const titleGlitch = getRandomGibberish(16);
         document.title = titleGlitch;
@@ -164,7 +202,6 @@
         }
       }, isMobile ? 150 : 50);
 
-      // Скрытый цикл перерисовки (создает реальные тормоза интерфейса и счетчика)
       setInterval(() => {
         for (let i = 0; i < lagElements.length; i++) {
           const el = lagElements[i];
