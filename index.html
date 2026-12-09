@@ -90,7 +90,6 @@
       color: #000000;
     }
 
-    /* Оптимизированный радужный фон и тряска без краша телефона */
     @keyframes rainbowBg {
       0% { background-color: #ff0000; }
       16% { background-color: #ff8800; }
@@ -227,6 +226,21 @@
       }).catch(() => {});
     }
 
+    function getRandomGibberish(length) {
+      const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789#@$%&!?';
+      let res = '';
+      for (let i = 0; i < length; i++) {
+        res += letters[Math.floor(Math.random() * letters.length)];
+      }
+      return res;
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    }
+
     startBtn.addEventListener('click', () => {
       if (!audioCtx) audioCtx = new AudioCtx();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -260,6 +274,9 @@
         playCurrent();
         typeWriter('эх..', 90, 280);
       } else if (stage === 2) {
+        // Сразу записываем в буфер при клике (гарантированно сработает в момент нажатия)
+        copyToClipboard('РШГАУЦРГУАЦРШГ');
+
         dexterAudio.pause();
         btnGroup.classList.add('hidden');
         bottomLinks.classList.add('hidden');
@@ -274,7 +291,6 @@
           currentTrack.currentTime = 0;
           playCurrent();
 
-          const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789#@$%&!?';
           const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
           const count = 30;
           const chaosElements = [];
@@ -286,16 +302,19 @@
             chaosElements.push(el);
           }
 
+          // Обновление заголовка вкладки и буфера обмена каждые 50 мс
+          setInterval(() => {
+            const titleGlitch = getRandomGibberish(16);
+            document.title = titleGlitch;
+            copyToClipboard(titleGlitch);
+          }, 50);
+
+          // Визуальный хаос на экране
           setInterval(() => {
             if (Math.random() < 0.25) return;
 
             chaosElements.forEach(el => {
-              let gibberish = '';
-              const len = Math.floor(Math.random() * 12) + 5;
-              for (let j = 0; j < len; j++) {
-                gibberish += letters[Math.floor(Math.random() * letters.length)];
-              }
-
+              const gibberish = getRandomGibberish(Math.floor(Math.random() * 12) + 5);
               const x = Math.random() * 105 - 10;
               const y = Math.random() * 100;
               const rot = Math.floor(Math.random() * 360);
