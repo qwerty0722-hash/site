@@ -28,6 +28,9 @@
       font-weight: 500;
       margin-bottom: 30px;
     }
+    .hidden {
+      display: none !important;
+    }
     .buttons {
       display: flex;
       gap: 20px;
@@ -76,6 +79,47 @@
       background-color: #ffffff;
       color: #000000;
     }
+
+    /* Анимации хаоса */
+    @keyframes rainbowBg {
+      0% { background-color: #ff0000; }
+      16% { background-color: #ff8800; }
+      33% { background-color: #ffff00; }
+      50% { background-color: #00ff00; }
+      66% { background-color: #00ffff; }
+      83% { background-color: #0000ff; }
+      100% { background-color: #ff00ff; }
+    }
+
+    @keyframes textChaos {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); color: #ffffff; }
+      25% { transform: translate(-25px, 20px) rotate(-18deg) scale(1.4); color: #000000; }
+      50% { transform: translate(25px, -25px) rotate(18deg) scale(0.8); color: #ff0000; }
+      75% { transform: translate(-20px, -15px) rotate(-12deg) scale(1.3); color: #00ffff; }
+      100% { transform: translate(20px, 25px) rotate(15deg) scale(1.1); color: #ffff00; }
+    }
+
+    @keyframes linksChaos {
+      0% { transform: translate(-50%, 0) rotate(0deg); }
+      25% { transform: translate(-75%, -35px) rotate(15deg) scale(1.2); }
+      50% { transform: translate(-25%, 15px) rotate(-15deg) scale(0.9); }
+      75% { transform: translate(-65%, -20px) rotate(10deg) scale(1.1); }
+      100% { transform: translate(-35%, 5px) rotate(-10deg) scale(1); }
+    }
+
+    body.chaos {
+      animation: rainbowBg 0.25s linear infinite;
+    }
+
+    body.chaos h1 {
+      font-size: 46px;
+      font-weight: 900;
+      animation: textChaos 0.12s linear infinite alternate;
+    }
+
+    body.chaos .bottom-links {
+      animation: linksChaos 0.18s linear infinite alternate;
+    }
   </style>
 </head>
 <body>
@@ -87,7 +131,7 @@
     <button id="noBtn" class="main-btn">нет.</button>
   </div>
 
-  <div class="bottom-links">
+  <div class="bottom-links" id="bottomLinks">
     <button id="musicBtn" class="pill-btn">музыка</button>
     <a href="https://cloudtips.ru" target="_blank" class="pill-btn">поддержать</a>
   </div>
@@ -100,26 +144,32 @@
     const noBtn = document.getElementById('noBtn');
     const question = document.getElementById('question');
     const btnGroup = document.getElementById('btnGroup');
+    const bottomLinks = document.getElementById('bottomLinks');
     const musicBtn = document.getElementById('musicBtn');
     const dexterAudio = document.getElementById('dexterAudio');
     const uroborosAudio = document.getElementById('uroborosAudio');
 
     let currentTrack = dexterAudio;
+    let isSuspense = false;
 
-    document.body.addEventListener('click', () => {
-      if (currentTrack.paused && musicBtn.textContent === 'музыка') {
-        currentTrack.play();
+    function playCurrent() {
+      currentTrack.play().then(() => {
         musicBtn.textContent = 'пауза';
         musicBtn.classList.add('active');
+      }).catch(() => {});
+    }
+
+    // Включаем фоновый Dexter при первом клике (если еще не нажата "нет.")
+    document.body.addEventListener('click', () => {
+      if (!isSuspense && currentTrack.paused && musicBtn.textContent === 'музыка') {
+        playCurrent();
       }
     }, { once: true });
 
     musicBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (currentTrack.paused) {
-        currentTrack.play();
-        musicBtn.textContent = 'пауза';
-        musicBtn.classList.add('active');
+        playCurrent();
       } else {
         currentTrack.pause();
         musicBtn.textContent = 'музыка';
@@ -134,22 +184,38 @@
       
       uroborosAudio.pause();
       currentTrack = dexterAudio;
-      currentTrack.play();
-      musicBtn.textContent = 'пауза';
-      musicBtn.classList.add('active');
+      playCurrent();
     });
 
     noBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      question.textContent = 'жаль(';
-      btnGroup.style.display = 'none';
+      isSuspense = true;
 
+      // 1. Полная тишина, скрываем кнопки и ставим "..."
       dexterAudio.pause();
-      currentTrack = uroborosAudio;
-      currentTrack.currentTime = 0;
-      currentTrack.play();
-      musicBtn.textContent = 'пауза';
-      musicBtn.classList.add('active');
+      btnGroup.classList.add('hidden');
+      bottomLinks.classList.add('hidden');
+      question.textContent = '...';
+
+      // 2. Через 2 секунды резко врубаем хаос
+      setTimeout(() => {
+        document.body.classList.add('chaos');
+        bottomLinks.classList.remove('hidden');
+
+        currentTrack = uroborosAudio;
+        currentTrack.currentTime = 0;
+        playCurrent();
+
+        // Генератор случайной тарабарщины каждые 50 мс
+        const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+        setInterval(() => {
+          let gibberish = '';
+          for (let i = 0; i < 14; i++) {
+            gibberish += letters[Math.floor(Math.random() * letters.length)];
+          }
+          question.textContent = gibberish;
+        }, 50);
+      }, 2000);
     });
   </script>
 
