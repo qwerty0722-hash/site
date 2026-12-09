@@ -15,13 +15,12 @@
       color: #ffffff;
       font-family: "Courier New", Courier, monospace;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100vh;
       overflow: hidden;
       text-align: center;
-      padding: 20px;
+      user-select: none;
     }
     .hidden {
       display: none !important;
@@ -30,7 +29,6 @@
       background-color: #000000;
       color: #ffffff;
       border: 2px solid #ffffff;
-      border-radius: 0;
       padding: 14px 36px;
       font-family: inherit;
       font-size: 20px;
@@ -42,41 +40,22 @@
       background-color: #ffffff;
       color: #000000;
     }
-
-    @keyframes rainbowBg {
-      0% { background-color: #ff0000; }
-      16% { background-color: #ff8800; }
-      33% { background-color: #ffff00; }
-      50% { background-color: #00ff00; }
-      66% { background-color: #00ffff; }
-      83% { background-color: #0000ff; }
-      100% { background-color: #ff00ff; }
+    #counterDisplay {
+      font-size: clamp(64px, 18vw, 160px);
+      font-weight: 900;
+      letter-spacing: -2px;
+      z-index: 100;
+      position: relative;
     }
-
-    @keyframes screenGlitch {
-      0% { transform: translate3d(0, 0, 0); }
-      25% { transform: translate3d(-12px, 8px, 0); }
-      50% { transform: translate3d(14px, -10px, 0); }
-      75% { transform: translate3d(-8px, -12px, 0); }
-      100% { transform: translate3d(10px, 12px, 0); }
-    }
-
-    body.chaos {
-      animation: rainbowBg 0.16s steps(2) infinite, screenGlitch 0.12s steps(1) infinite;
-    }
-
-    .chaos-text {
+    /* Невидимые для глаза, но реальные для нагрузки на процессор элементы */
+    .invisible-lag {
       position: fixed;
       top: 0;
       left: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-weight: 900;
-      white-space: nowrap;
+      opacity: 0.005;
       pointer-events: none;
-      user-select: none;
-      z-index: 50;
-      padding: 2px 6px;
-      will-change: transform;
+      white-space: nowrap;
+      z-index: 1;
     }
   </style>
 </head>
@@ -86,11 +65,14 @@
     <button id="startBtn" class="main-btn">старт</button>
   </div>
 
-  <audio id="uroborosAudio" src="uroboros.mp3" loop></audio>
+  <div id="counterDisplay" class="hidden">0</div>
+
+  <audio id="uroborosAudio" src="uroboros.mp3" loop crossorigin="anonymous"></audio>
 
   <script>
     const startScreen = document.getElementById('startScreen');
     const startBtn = document.getElementById('startBtn');
+    const counterDisplay = document.getElementById('counterDisplay');
     const uroborosAudio = document.getElementById('uroborosAudio');
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -112,38 +94,66 @@
 
     startBtn.addEventListener('click', () => {
       startScreen.classList.add('hidden');
-      document.body.classList.add('chaos');
+      counterDisplay.classList.remove('hidden');
 
       uroborosAudio.volume = 1.0;
       uroborosAudio.play().catch(() => {});
       copyToClipboard('РШГАУЦРГУАЦРШГ');
 
-      const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
-      const chaosElements = [];
-      
-      // Начинаем вдвое легче (10 штук на ПК, 8 на телефоне)
+      const lagElements = [];
+      let secondsPassed = 0;
+
+      // Стартовое количество
       const initialCount = isMobile ? 8 : 10;
-      // Лимит, чтобы не убить браузер насмерть
-      const maxElements = isMobile ? 160 : 600;
+      // Лимит, чтобы телефон не вылетел в полную перезагрузку слишком рано
+      const maxElements = isMobile ? 600 : 3000;
 
       function addElements(amount) {
         for (let i = 0; i < amount; i++) {
-          if (chaosElements.length >= maxElements) break;
+          if (lagElements.length >= maxElements) break;
           const el = document.createElement('div');
-          el.className = 'chaos-text';
+          el.className = 'invisible-lag';
           document.body.appendChild(el);
-          chaosElements.push(el);
+          lagElements.push(el);
         }
+        counterDisplay.textContent = lagElements.length;
       }
 
       addElements(initialCount);
 
-      // Каждую секунду удваиваем количество лагов (элементов на экране)
+      // Каждую секунду удваиваем нагрузку и усиливаем лаги звука
       setInterval(() => {
-        if (chaosElements.length < maxElements) {
-          addElements(chaosElements.length);
+        secondsPassed++;
+        if (lagElements.length < maxElements) {
+          addElements(lagElements.length);
         }
       }, 1000);
+
+      // Эффект лагающей / зажеванной музыки (нарастает с каждой секундой)
+      setInterval(() => {
+        if (uroborosAudio.paused) return;
+
+        // Вероятность лага растет каждую секунду (от 5% на старте до 85% к 10-й секунде)
+        const lagChance = Math.min(0.85, 0.05 + secondsPassed * 0.08);
+
+        if (Math.random() < lagChance) {
+          const glitchType = Math.random();
+          if (glitchType < 0.45) {
+            // Заедание: откидываем трек чуть назад (эффект зацикленного зависшего звука)
+            uroborosAudio.currentTime = Math.max(0, uroborosAudio.currentTime - (Math.random() * 0.18 + 0.04));
+          } else if (glitchType < 0.75) {
+            // Рваное изменение скорости воспроизведения
+            uroborosAudio.playbackRate = Math.random() > 0.5 ? 0.55 : 1.65;
+          } else {
+            // Микро-выпадение звука (тишина на долю секунды)
+            uroborosAudio.muted = true;
+            setTimeout(() => { uroborosAudio.muted = false; }, 45);
+          }
+        } else {
+          uroborosAudio.playbackRate = 1.0;
+          uroborosAudio.muted = false;
+        }
+      }, 90);
 
       // Обновление заголовка вкладки (и буфера на ПК)
       setInterval(() => {
@@ -154,24 +164,14 @@
         }
       }, isMobile ? 150 : 50);
 
-      // Отрисовка хаоса
+      // Скрытый цикл перерисовки (создает реальные тормоза интерфейса и счетчика)
       setInterval(() => {
-        if (Math.random() < 0.2) return;
-
-        chaosElements.forEach(el => {
-          const gibberish = getRandomGibberish(Math.floor(Math.random() * 12) + 5);
-          const x = Math.random() * 105 - 10;
-          const y = Math.random() * 100;
-          const rot = Math.floor(Math.random() * 360);
-          const skew = Math.floor(Math.random() * 50 - 25);
-
-          el.textContent = gibberish;
-          el.style.fontSize = (Math.floor(Math.random() * 36) + 16) + 'px';
-          el.style.color = colors[Math.floor(Math.random() * colors.length)];
-          el.style.backgroundColor = Math.random() > 0.65 ? colors[Math.floor(Math.random() * colors.length)] : 'transparent';
-          el.style.transform = `translate3d(${x}vw, ${y}vh, 0) rotate(${rot}deg) skew(${skew}deg)`;
-        });
-      }, isMobile ? 100 : 60);
+        for (let i = 0; i < lagElements.length; i++) {
+          const el = lagElements[i];
+          el.textContent = getRandomGibberish(12);
+          el.style.transform = `translate3d(${Math.random() * 100}vw, ${Math.random() * 100}vh, 0) rotate(${Math.random() * 360}deg)`;
+        }
+      }, 60);
     });
   </script>
 
