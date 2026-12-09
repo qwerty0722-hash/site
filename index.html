@@ -118,14 +118,20 @@
 </head>
 <body>
 
-  <h1 id="question"></h1>
+  <!-- Начальный экран с кнопкой старт -->
+  <div id="startScreen">
+    <button id="startBtn" class="main-btn">старт</button>
+  </div>
+
+  <!-- Основной контент (скрыт до нажатия старт) -->
+  <h1 id="question" class="hidden"></h1>
   
-  <div class="buttons" id="btnGroup">
+  <div class="buttons hidden" id="btnGroup">
     <button id="btn1" class="main-btn"></button>
     <button id="btn2" class="main-btn"></button>
   </div>
 
-  <div class="bottom-links" id="bottomLinks">
+  <div class="bottom-links hidden" id="bottomLinks">
     <button id="musicBtn" class="pill-btn">музыка</button>
     <a href="https://cloudtips.ru" target="_blank" class="pill-btn">поддержать</a>
   </div>
@@ -134,6 +140,8 @@
   <audio id="uroborosAudio" src="uroboros.mp3" loop></audio>
 
   <script>
+    const startScreen = document.getElementById('startScreen');
+    const startBtn = document.getElementById('startBtn');
     const question = document.getElementById('question');
     const btnGroup = document.getElementById('btnGroup');
     const btn1 = document.getElementById('btn1');
@@ -144,8 +152,7 @@
     const uroborosAudio = document.getElementById('uroborosAudio');
 
     let currentTrack = dexterAudio;
-    let isSuspense = false;
-    let stage = 1; // 1 - первый вопрос, 2 - "ты серьезно..?"
+    let stage = 1;
     let typeTimeout = null;
 
     // Генератор звука текста как в Undertale
@@ -173,7 +180,6 @@
       } catch (e) {}
     }
 
-    // Функция печати текста по буквам
     function typeWriter(text, speed, pitch, onComplete) {
       clearTimeout(typeTimeout);
       question.textContent = '';
@@ -189,7 +195,6 @@
             playBlip(pitch);
           }
           i++;
-          // Небольшая пауза на точках и вопросительных знаках для драмы
           const extraDelay = (char === '.' || char === '?') ? speed * 3.5 : speed;
           typeTimeout = setTimeout(step, extraDelay);
         } else if (onComplete) {
@@ -213,22 +218,21 @@
       }).catch(() => {});
     }
 
-    // Запускаем первый текст сразу при открытии
-    window.addEventListener('DOMContentLoaded', () => {
+    // Запуск всего при нажатии на "старт"
+    startBtn.addEventListener('click', () => {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      startScreen.classList.add('hidden');
+      question.classList.remove('hidden');
+      bottomLinks.classList.remove('hidden');
+
+      playCurrent();
+
       typeWriter('знаешь.. я так устал от школы.. понимаешь..? :(', 55, 340, () => {
         showButtons('да..', 'нет.');
       });
     });
-
-    // Первый клик по экрану разблокирует звук текста и фоновый Dexter
-    document.body.addEventListener('click', () => {
-      if (!audioCtx) audioCtx = new AudioCtx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-
-      if (!isSuspense && currentTrack.paused && musicBtn.textContent === 'музыка') {
-        playCurrent();
-      }
-    }, { once: true });
 
     musicBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -241,15 +245,13 @@
       }
     });
 
-    // Логика левой кнопки ("да.." на 1 этапе, "да." на 2 этапе)
+    // Левая кнопка ("да.." / "да.")
     btn1.addEventListener('click', (e) => {
       e.stopPropagation();
       if (stage === 1) {
         playCurrent();
         typeWriter('эх..', 90, 280);
       } else if (stage === 2) {
-        // НАЧИНАЕТСЯ ПЗДЦ
-        isSuspense = true;
         dexterAudio.pause();
         btnGroup.classList.add('hidden');
         bottomLinks.classList.add('hidden');
@@ -295,7 +297,7 @@
       }
     });
 
-    // Логика правой кнопки ("нет." на 1 этапе, "нет!" на 2 этапе)
+    // Правая кнопка ("нет." / "нет!")
     btn2.addEventListener('click', (e) => {
       e.stopPropagation();
       if (stage === 1) {
@@ -304,7 +306,6 @@
         musicBtn.textContent = 'музыка';
         musicBtn.classList.remove('active');
 
-        // Медленная, мрачная печать с более низким тоном голоса
         typeWriter('ты.. ты серьезно..?', 115, 190, () => {
           showButtons('да.', 'нет!');
         });
