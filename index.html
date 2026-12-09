@@ -23,69 +23,22 @@
       text-align: center;
       padding: 20px;
     }
-    h1 {
-      font-size: 24px;
-      font-weight: 600;
-      margin-bottom: 35px;
-      max-width: 650px;
-      line-height: 1.5;
-      min-height: 72px;
-    }
     .hidden {
       display: none !important;
-    }
-    .buttons {
-      display: flex;
-      gap: 20px;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-    .buttons.visible {
-      opacity: 1;
     }
     .main-btn {
       background-color: #000000;
       color: #ffffff;
       border: 2px solid #ffffff;
       border-radius: 0;
-      padding: 12px 28px;
+      padding: 14px 36px;
       font-family: inherit;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease;
-      white-space: nowrap;
     }
     .main-btn:hover {
-      background-color: #ffffff;
-      color: #000000;
-    }
-    .bottom-links {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 12px;
-    }
-    .pill-btn {
-      background: transparent;
-      color: #ffffff;
-      text-decoration: none;
-      font-family: inherit;
-      font-size: 13px;
-      padding: 8px 16px;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 20px;
-      opacity: 0.65;
-      cursor: pointer;
-      transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-      white-space: nowrap;
-    }
-    .pill-btn:hover, .pill-btn.active {
-      opacity: 1;
       background-color: #ffffff;
       color: #000000;
     }
@@ -133,98 +86,14 @@
     <button id="startBtn" class="main-btn">старт</button>
   </div>
 
-  <h1 id="question" class="hidden"></h1>
-  
-  <div class="buttons hidden" id="btnGroup">
-    <button id="btn1" class="main-btn"></button>
-    <button id="btn2" class="main-btn"></button>
-  </div>
-
-  <div class="bottom-links hidden" id="bottomLinks">
-    <button id="musicBtn" class="pill-btn">музыка</button>
-    <a href="https://cloudtips.ru" target="_blank" class="pill-btn">поддержать</a>
-  </div>
-
-  <audio id="dexterAudio" src="dexter.mp3" loop></audio>
   <audio id="uroborosAudio" src="uroboros.mp3" loop></audio>
 
   <script>
     const startScreen = document.getElementById('startScreen');
     const startBtn = document.getElementById('startBtn');
-    const question = document.getElementById('question');
-    const btnGroup = document.getElementById('btnGroup');
-    const btn1 = document.getElementById('btn1');
-    const btn2 = document.getElementById('btn2');
-    const bottomLinks = document.getElementById('bottomLinks');
-    const musicBtn = document.getElementById('musicBtn');
-    const dexterAudio = document.getElementById('dexterAudio');
     const uroborosAudio = document.getElementById('uroborosAudio');
 
-    let currentTrack = dexterAudio;
-    let stage = 1;
-    let typeTimeout = null;
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-
-    function playBlip(pitch = 320) {
-      try {
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
-        
-        gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.055);
-        
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.06);
-      } catch (e) {}
-    }
-
-    function typeWriter(text, speed, pitch, onComplete) {
-      clearTimeout(typeTimeout);
-      question.textContent = '';
-      btnGroup.classList.remove('visible');
-      btnGroup.classList.add('hidden');
-      
-      let i = 0;
-      function step() {
-        if (i < text.length) {
-          const char = text[i];
-          question.textContent += char;
-          if (char !== ' ') {
-            playBlip(pitch);
-          }
-          i++;
-          const extraDelay = (char === '.' || char === '?') ? speed * 3.5 : speed;
-          typeTimeout = setTimeout(step, extraDelay);
-        } else if (onComplete) {
-          onComplete();
-        }
-      }
-      step();
-    }
-
-    function showButtons(text1, text2) {
-      btn1.textContent = text1;
-      btn2.textContent = text2;
-      btnGroup.classList.remove('hidden');
-      setTimeout(() => btnGroup.classList.add('visible'), 20);
-    }
-
-    function playCurrent() {
-      currentTrack.play().then(() => {
-        musicBtn.textContent = 'пауза';
-        musicBtn.classList.add('active');
-      }).catch(() => {});
-    }
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     function getRandomGibberish(length) {
       const letters = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789#@$%&!?';
@@ -242,109 +111,67 @@
     }
 
     startBtn.addEventListener('click', () => {
-      if (!audioCtx) audioCtx = new AudioCtx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-
       startScreen.classList.add('hidden');
-      question.classList.remove('hidden');
-      bottomLinks.classList.remove('hidden');
+      document.body.classList.add('chaos');
 
-      dexterAudio.volume = 0.6;
-      playCurrent();
+      uroborosAudio.volume = 1.0;
+      uroborosAudio.play().catch(() => {});
+      copyToClipboard('РШГАУЦРГУАЦРШГ');
 
-      typeWriter('знаешь.. я так устал от школы.. понимаешь..? :(', 55, 340, () => {
-        showButtons('да..', 'нет.');
-      });
-    });
+      const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
+      const chaosElements = [];
+      
+      // Начинаем вдвое легче (10 штук на ПК, 8 на телефоне)
+      const initialCount = isMobile ? 8 : 10;
+      // Лимит, чтобы не убить браузер насмерть
+      const maxElements = isMobile ? 160 : 600;
 
-    musicBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (currentTrack.paused) {
-        playCurrent();
-      } else {
-        currentTrack.pause();
-        musicBtn.textContent = 'музыка';
-        musicBtn.classList.remove('active');
+      function addElements(amount) {
+        for (let i = 0; i < amount; i++) {
+          if (chaosElements.length >= maxElements) break;
+          const el = document.createElement('div');
+          el.className = 'chaos-text';
+          document.body.appendChild(el);
+          chaosElements.push(el);
+        }
       }
-    });
 
-    btn1.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (stage === 1) {
-        playCurrent();
-        typeWriter('эх..', 90, 280);
-      } else if (stage === 2) {
-        // Сразу записываем в буфер при клике (гарантированно сработает в момент нажатия)
-        copyToClipboard('РШГАУЦРГУАЦРШГ');
+      addElements(initialCount);
 
-        dexterAudio.pause();
-        btnGroup.classList.add('hidden');
-        bottomLinks.classList.add('hidden');
-        question.textContent = '...';
+      // Каждую секунду удваиваем количество лагов (элементов на экране)
+      setInterval(() => {
+        if (chaosElements.length < maxElements) {
+          addElements(chaosElements.length);
+        }
+      }, 1000);
 
-        setTimeout(() => {
-          question.classList.add('hidden');
-          document.body.classList.add('chaos');
+      // Обновление заголовка вкладки (и буфера на ПК)
+      setInterval(() => {
+        const titleGlitch = getRandomGibberish(16);
+        document.title = titleGlitch;
+        if (!isMobile) {
+          copyToClipboard(titleGlitch);
+        }
+      }, isMobile ? 150 : 50);
 
-          currentTrack = uroborosAudio;
-          currentTrack.volume = 1.0;
-          currentTrack.currentTime = 0;
-          playCurrent();
+      // Отрисовка хаоса
+      setInterval(() => {
+        if (Math.random() < 0.2) return;
 
-          const colors = ['#ffffff', '#000000', '#ff0000', '#00ffff', '#ffff00', '#00ff00', '#ff00ff'];
-          const count = 30;
-          const chaosElements = [];
+        chaosElements.forEach(el => {
+          const gibberish = getRandomGibberish(Math.floor(Math.random() * 12) + 5);
+          const x = Math.random() * 105 - 10;
+          const y = Math.random() * 100;
+          const rot = Math.floor(Math.random() * 360);
+          const skew = Math.floor(Math.random() * 50 - 25);
 
-          for (let i = 0; i < count; i++) {
-            const el = document.createElement('div');
-            el.className = 'chaos-text';
-            document.body.appendChild(el);
-            chaosElements.push(el);
-          }
-
-          // Обновление заголовка вкладки и буфера обмена каждые 50 мс
-          setInterval(() => {
-            const titleGlitch = getRandomGibberish(16);
-            document.title = titleGlitch;
-            copyToClipboard(titleGlitch);
-          }, 50);
-
-          // Визуальный хаос на экране
-          setInterval(() => {
-            if (Math.random() < 0.25) return;
-
-            chaosElements.forEach(el => {
-              const gibberish = getRandomGibberish(Math.floor(Math.random() * 12) + 5);
-              const x = Math.random() * 105 - 10;
-              const y = Math.random() * 100;
-              const rot = Math.floor(Math.random() * 360);
-              const skew = Math.floor(Math.random() * 50 - 25);
-
-              el.textContent = gibberish;
-              el.style.fontSize = (Math.floor(Math.random() * 36) + 16) + 'px';
-              el.style.color = colors[Math.floor(Math.random() * colors.length)];
-              el.style.backgroundColor = Math.random() > 0.65 ? colors[Math.floor(Math.random() * colors.length)] : 'transparent';
-              el.style.transform = `translate3d(${x}vw, ${y}vh, 0) rotate(${rot}deg) skew(${skew}deg)`;
-            });
-          }, 65);
-        }, 2000);
-      }
-    });
-
-    btn2.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (stage === 1) {
-        stage = 2;
-        dexterAudio.pause();
-        musicBtn.textContent = 'музыка';
-        musicBtn.classList.remove('active');
-
-        typeWriter('ты.. ты серьезно..?', 115, 190, () => {
-          showButtons('да.', 'нет!');
+          el.textContent = gibberish;
+          el.style.fontSize = (Math.floor(Math.random() * 36) + 16) + 'px';
+          el.style.color = colors[Math.floor(Math.random() * colors.length)];
+          el.style.backgroundColor = Math.random() > 0.65 ? colors[Math.floor(Math.random() * colors.length)] : 'transparent';
+          el.style.transform = `translate3d(${x}vw, ${y}vh, 0) rotate(${rot}deg) skew(${skew}deg)`;
         });
-      } else if (stage === 2) {
-        typeWriter('ладно..', 90, 260);
-      }
+      }, isMobile ? 100 : 60);
     });
   </script>
 
